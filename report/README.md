@@ -12,7 +12,7 @@
 Dài 1–2 phút, có đủ: một câu trả lời đúng, một câu ngoài phạm vi bị từ chối, một lần ngắt lời bot.
 Đặt quyền *Bất kỳ ai có đường liên kết đều xem được*.
 
-Link video: <dán link Google Drive vào đây>
+Link video: https://drive.google.com/file/d/1REv8RB2eB7Gvxf1TkpZSa46AFa7L2EPl/view?usp=sharing
 
 ## Bài nâng cao đã làm
 
