@@ -12,9 +12,10 @@ from pathlib import Path
 
 PROJECT_ROOT = Path(__file__).resolve().parents[2]
 
-LLM_PROVIDERS = ("openai", "anthropic")
-STT_PROVIDERS = ("openai", "deepgram")
-TTS_PROVIDERS = ("openai", "cartesia")
+LLM_PROVIDERS = ("openai", "anthropic", "google")
+STT_PROVIDERS = ("openai", "deepgram", "google")
+# piper: TTS chạy local trên CPU, không cần key, không giới hạn request.
+TTS_PROVIDERS = ("openai", "cartesia", "google", "piper")
 
 # Provider -> biến môi trường chứa API key.
 API_KEY_ENV = {
@@ -22,6 +23,8 @@ API_KEY_ENV = {
     "anthropic": "ANTHROPIC_API_KEY",
     "deepgram": "DEEPGRAM_API_KEY",
     "cartesia": "CARTESIA_API_KEY",
+    # Một key Google AI Studio (Gemini API) dùng chung cho cả STT, LLM, TTS.
+    "google": "GOOGLE_API_KEY",
 }
 
 DEFAULT_MODELS = {
@@ -31,6 +34,10 @@ DEFAULT_MODELS = {
     ("stt", "deepgram"): "nova-3",
     ("tts", "openai"): "gpt-realtime-2.1-mini",
     ("tts", "cartesia"): "",  # để Pipecat chọn mặc định
+    ("llm", "google"): "gemini-3.5-flash-lite",
+    ("stt", "google"): "gemini-3.5-transcribe-live",
+    ("tts", "google"): "gemini-3.8-flash-lite-tts",
+    ("tts", "piper"): "",  # Piper chọn model qua TTS_VOICE (vd: vi_VN-vais1000-medium)
 }
 
 PLACEHOLDER_KEYS = {"", "sk-replace_me", "replace_me"}
@@ -130,6 +137,7 @@ class AgentConfig:
             **{
                 API_KEY_ENV[p]: mask_secret(self.api_key(p))
                 for p in sorted(self.required_providers())
+                if p in API_KEY_ENV  # provider local (piper) không có key
             },
         }
 
@@ -158,7 +166,7 @@ def load_config(env: Mapping[str, str] | None = None) -> AgentConfig:
         persona=get("AGENT_PERSONA"),
         knowledge_path=knowledge,
         kb_top_k=_parse(errors, "KB_TOP_K", get("KB_TOP_K", "3"), int),
-        kb_min_score=_parse(errors, "KB_MIN_SCORE", get("KB_MIN_SCORE", "0.2"), float),
+        kb_min_score=_parse(errors, "KB_MIN_SCORE", get("KB_MIN_SCORE", "0.3"), float),
         llm_provider=get("LLM_PROVIDER", "openai").lower() or "openai",
         llm_model=get("LLM_MODEL"),
         llm_base_url=get("LLM_BASE_URL"),

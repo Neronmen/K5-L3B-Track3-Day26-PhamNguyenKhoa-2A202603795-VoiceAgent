@@ -3,6 +3,7 @@
     Mic ─► transport.input ─► STT ─► user aggregator ─► LLM (+tool search_knowledge)
          ─► TTS ─► transport.output ─► Loa
                                    └─► assistant aggregator (lưu lịch sử hội thoại)
+    UserBotLatencyObserver: latency từng lượt ─► logs/transcript-*.jsonl (role="latency")
 
 Chạy:  voice-agent run      (hoặc: python -m voice_agent.bot)
 Mở:    http://localhost:7860/client
@@ -16,6 +17,7 @@ import uuid
 from loguru import logger
 from pipecat.adapters.llm.schemas.tools_schema import ToolsSchema
 from pipecat.frames.frames import LLMRunFrame, TTSSpeakFrame
+from pipecat.observers.user_bot_latency_observer import UserBotLatencyObserver
 from pipecat.pipeline.pipeline import Pipeline
 from pipecat.pipeline.worker import PipelineParams, PipelineWorker
 from pipecat.processors.aggregators.llm_context import LLMContext
@@ -31,6 +33,7 @@ from pipecat.workers.runner import WorkerRunner
 
 from .config import AgentConfig, load_config
 from .knowledge import KnowledgeBase
+from .latency import make_latency_handlers
 from .prompts import build_system_prompt
 from .services import build_llm, build_stt, build_tts, build_vad
 from .tools import SEARCH_KNOWLEDGE, knowledge_tool_schema, make_knowledge_handler
@@ -46,7 +49,7 @@ async def run_bot(transport: BaseTransport, runner_args: RunnerArguments, cfg: A
     stt = build_stt(cfg)
     llm = build_llm(cfg, build_system_prompt(cfg))
     tts = build_tts(cfg)
-    llm.register_function(SEARCH_KNOWLEDGE, make_knowledge_handler(kb, cfg))
+    llm.register_function(SEARCH_KNOWLEDGE, make_knowledge_handler(kb, cfg, transcript))
 
     context = LLMContext(tools=ToolsSchema(standard_tools=[knowledge_tool_schema()]))
     user_aggregator, assistant_aggregator = LLMContextAggregatorPair(
@@ -70,8 +73,15 @@ async def run_bot(transport: BaseTransport, runner_args: RunnerArguments, cfg: A
         ]
     )
 
+    # Bonus C: đo latency từng lượt (người dùng ngừng nói -> bot phát tiếng) và ghi vào transcript.
+    latency_observer = UserBotLatencyObserver()
+    on_measured, on_breakdown = make_latency_handlers(transcript)
+    latency_observer.add_event_handler("on_latency_measured", on_measured)
+    latency_observer.add_event_handler("on_latency_breakdown", on_breakdown)
+
     worker = PipelineWorker(
         pipeline,
+        observers=[latency_observer],
         # enable_metrics: log TTFB/processing time của STT, LLM, TTS -> dùng cho bảng latency.
         params=PipelineParams(enable_metrics=True, enable_usage_metrics=True),
     )
@@ -90,7 +100,6 @@ async def run_bot(transport: BaseTransport, runner_args: RunnerArguments, cfg: A
     async def on_client_ready(rtvi):
         if cfg.greeting:
             context.add_message({"role": "assistant", "content": cfg.greeting})
-            transcript.write("assistant", cfg.greeting, greeting=True)
             await worker.queue_frames([TTSSpeakFrame(cfg.greeting)])
         else:
             context.add_message(

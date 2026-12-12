@@ -1,34 +1,61 @@
-# Knowledge base mẫu — Voice Agent cơ bản
+# Trợ giảng Lab Day 26 — Quy định, nộp bài và chấm điểm
 
-Mỗi mục bắt đầu bằng "## Câu hỏi". Phần bên dưới là câu trả lời mà agent được phép dùng.
-Học viên thay file này bằng tài liệu của domain mình chọn (tối thiểu 15 mục).
+Nguồn: README.md, RUBRIC.md, RULES.md, SUBMISSION.md, CHECKPOINTS.md của repo đề bài
+K5-L3-Track3-Day26-Voice-Agent (VinUni AI20K). Mỗi mục bắt đầu bằng "## Câu hỏi".
 
-## Voice agent là gì?
-Voice agent là hệ thống trò chuyện bằng giọng nói: nghe người dùng nói, hiểu ý định, có thể gọi công cụ để lấy thông tin, rồi trả lời lại bằng giọng nói theo thời gian thực.
+## Deadline hay hạn chót nộp bài lab Day 26 là khi nào?
+Hạn nộp là 23 giờ 59 phút ngày làm lab, theo giờ Việt Nam. Coach có thể gia hạn thêm tối đa 48 giờ. Bài nộp sau hạn, kể cả sau khi đã gia hạn, được xử lý theo quy định của coach và chương trình.
 
-## Pipeline cascade STT LLM TTS hoạt động như thế nào?
-Pipeline cascade gồm ba bước nối tiếp. Speech-to-Text chuyển giọng nói thành văn bản, mô hình ngôn ngữ LLM đọc văn bản và tạo câu trả lời, sau đó Text-to-Speech đọc câu trả lời thành giọng nói. Ưu điểm là dễ thay từng thành phần và dễ debug.
+## Nộp bài ở đâu và nộp cái gì?
+Mỗi cá nhân tự nộp link repo GitHub lên LMS, kể cả khi làm nhóm. Repo cần có CI xanh và có link video demo trong file report README. Ai không nộp trên LMS thì bị tính là chưa nộp bài.
 
-## Speech-to-Text STT là gì?
-Speech-to-Text, hay nhận dạng giọng nói, là mô hình chuyển âm thanh thành văn bản. Ví dụ Whisper, GPT-4o Transcribe hoặc Deepgram Nova. Chất lượng STT ảnh hưởng trực tiếp tới việc agent hiểu đúng câu hỏi.
+## Làm cá nhân hay làm nhóm chung với bạn được không?
+Được làm cá nhân hoặc nhóm từ 2 đến 3 người. Làm nhóm thì chỉ dùng một repo của trưởng nhóm, điền đủ file TEAM, và mỗi thành viên ghi rõ phần việc của mình.
 
-## Text-to-Speech TTS là gì?
-Text-to-Speech là mô hình tổng hợp giọng nói từ văn bản. Có thể chỉnh giọng đọc, tốc độ và phong cách. TTS dạng streaming giúp phát âm thanh ngay khi có câu đầu tiên, giảm thời gian chờ.
+## Đặt tên repo như thế nào cho đúng?
+Bài cá nhân đặt tên theo mẫu K5, gạch ngang, lớp L3A hoặc L3B, Track3, Day26, họ tên không dấu, mã số sinh viên, rồi VoiceAgent. Bài nhóm thay họ tên và mã số bằng tên nhóm. Đặt sai tên repo bị trừ 5 điểm.
 
-## VAD phát hiện giọng nói là gì?
-VAD, viết tắt của Voice Activity Detection, xác định lúc nào người dùng đang nói và lúc nào im lặng. Dự án này dùng Silero VAD. Tham số stop secs quyết định im lặng bao lâu thì coi là người dùng đã nói xong.
+## Video demo cần quay những gì?
+Video dài từ 1 đến 2 phút, quay màn hình có tiếng. Video phải có đủ ba tình huống: một câu trả lời đúng theo tài liệu, một câu ngoài phạm vi bị từ chối, và một lần người dùng ngắt lời bot.
 
-## Độ trễ latency trong voice agent là gì?
-Độ trễ là khoảng thời gian từ lúc người dùng ngừng nói đến lúc nghe được âm thanh đầu tiên của bot. Hội thoại tự nhiên cần độ trễ dưới khoảng một giây. Độ trễ gồm thời gian chờ VAD, STT, thời gian ra token đầu tiên của LLM và thời gian ra âm thanh đầu tiên của TTS.
+## Video demo upload ở đâu, chia sẻ thế nào?
+Tải video lên Google Drive, đặt quyền bất kỳ ai có đường liên kết đều xem được, rồi dán link vào file report README. Link phải có dạng drive chấm google chấm com gạch file gạch d. Không được commit file video vào repo.
 
-## Làm sao để giảm độ trễ?
-Có thể giảm stop secs của VAD, chọn model LLM nhỏ và nhanh, giới hạn số token trả lời, dùng TTS streaming và đặt server gần người dùng. Đổi lại, stop secs quá nhỏ sẽ dễ cắt ngang khi người dùng ngập ngừng.
+## Thang điểm và tiêu chí chấm điểm, mỗi phần bao nhiêu điểm?
+Phần bắt buộc 100 điểm gồm: chạy được end to end và demo đủ ba tình huống 25 điểm, grounding 25 điểm, tuning có số liệu 20 điểm, tài liệu kiến trúc và đánh giá 15 điểm, chất lượng repo 15 điểm.
 
-## Barge-in hay ngắt lời là gì?
-Barge-in là khả năng người dùng nói chen ngang khi bot đang nói. Khi phát hiện người dùng nói, bot dừng phát âm thanh và lắng nghe câu mới. Trong dự án này bật tắt bằng biến ALLOW INTERRUPTIONS.
+## Điểm cộng bonus được tính ra sao?
+Bonus tối đa 10 điểm, nhưng tổng điểm sau khi cộng không vượt quá 100. Muốn có bonus phải làm ít nhất một bài nâng cao, có code, có test mới và có số liệu trước sau. Bonus dùng để bù điểm bị mất ở phần bắt buộc.
 
-## Function calling giúp gì cho voice agent?
-Function calling cho phép LLM gọi công cụ như tra cứu tài liệu, kiểm tra đơn hàng hay đặt lịch. Nhờ vậy câu trả lời dựa trên dữ liệu thật thay vì mô hình tự đoán, giảm hiện tượng bịa thông tin.
+## Những lỗi nào bị trừ điểm nặng?
+Commit API key hoặc file env thì mất trọn điểm chất lượng repo. Số liệu hoặc transcript bịa đặt thì mất điểm các mục dùng số liệu đó. Không có link video hoặc link không mở được thì mất điểm demo. Đặt sai tên repo bị trừ 5 điểm.
 
-## Pipecat là gì?
-Pipecat là framework mã nguồn mở bằng Python để xây dựng voice agent thời gian thực. Pipecat ghép các thành phần như transport, STT, LLM, TTS thành một pipeline và hỗ trợ nhiều nhà cung cấp dịch vụ khác nhau.
+## Có được dùng AI như ChatGPT để làm bài không?
+Được dùng công cụ AI để viết code và tài liệu, nhưng phải khai báo đã dùng công cụ nào cho phần nào trong mục khai báo sử dụng AI. Người nộp phải giải thích được mọi phần đã nộp. Số liệu latency, transcript và kết quả đánh giá phải đo thật, không được để AI tạo ra.
+
+## Có được chép bài hay knowledge base của bạn khác không?
+Được trao đổi ý tưởng và cách gỡ lỗi. Không được chép knowledge base, bộ câu hỏi đánh giá, số liệu, tài liệu hay video của người khác. Bài mẫu trong thư mục examples chỉ để tham khảo, không được nộp lại.
+
+## Lỡ commit API key lên GitHub thì phải làm gì?
+Phải thu hồi key đó ngay trên trang của nhà cung cấp. Chỉ xoá commit là chưa đủ, vì key vẫn có thể còn trong lịch sử. API key chỉ được để trong file env, và file env không bao giờ được commit.
+
+## Knowledge base file faq cần tối thiểu bao nhiêu mục?
+Knowledge base cần ít nhất 15 mục. Mỗi mục bắt đầu bằng một heading hai dấu thăng là câu hỏi, bên dưới là câu trả lời ngắn từ một đến ba câu. Heading nên chứa từ khoá mà người dùng hay nói.
+
+## Bộ câu hỏi đánh giá eval cần bao nhiêu câu?
+Bộ eval cần ít nhất 15 câu, trong đó ít nhất 3 câu ngoài phạm vi, ghi expect bằng null. Câu hỏi nên diễn đạt khác heading, ví dụ dùng từ đồng nghĩa, không dấu hoặc văn nói. Retrieval accuracy phải đạt từ 80 phần trăm trở lên.
+
+## Phần tuning cần thử bao nhiêu cấu hình?
+Cần thử ít nhất 3 cấu hình, ví dụ đổi thời gian chờ VAD, đổi model hoặc đổi số token tối đa. Mỗi cấu hình hỏi cùng ít nhất 5 câu, đo latency thật, đếm số lần bị cắt lời, rồi ghi bảng và kết luận vào mục 4 của file kiến trúc.
+
+## Lab gồm những checkpoint nào, mỗi phần bao lâu?
+Lab dài 4 giờ gồm 5 checkpoint. Một là cài đặt và chạy baseline 30 phút. Hai là chọn domain, viết knowledge base 60 phút. Ba là viết bộ đánh giá 40 phút. Bốn là tuning 60 phút. Năm là đánh giá bằng giọng nói và nộp bài 50 phút.
+
+## Lệnh submission check kiểm tra những gì?
+Lệnh voice agent submission check kiểm tra file kiến trúc và file đánh giá không còn chữ TODO, knowledge base đủ 15 mục, eval đủ 15 câu với 3 câu ngoài phạm vi, retrieval đạt 80 phần trăm, có link video Google Drive và file env không bị commit.
+
+## Có những bài nâng cao nào để lấy điểm cộng?
+Có năm bài nâng cao: A là retrieval bằng embedding, B là thêm tool thứ hai, C là đo latency tự động, D là xử lý im lặng và kết thúc hội thoại, E là chuyển sang mô hình speech to speech. Chọn ít nhất một bài.
+
+## Bot hay cắt lời khi mình đang ngập ngừng thì sửa sao?
+Tăng tham số VAD stop secs dần từ mặc định 0 phẩy 2 giây, thử khoảng 0 phẩy 6 đến 1 giây. Nếu bot tự ngắt vì nghe tiếng loa của chính nó thì đeo tai nghe, hoặc tắt chế độ cho phép ngắt lời.

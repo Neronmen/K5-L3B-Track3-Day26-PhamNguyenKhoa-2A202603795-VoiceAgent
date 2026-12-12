@@ -1,4 +1,4 @@
-"""CLI: voice-agent {check, ask, eval, run, submission-check}."""
+"""CLI: voice-agent {check, ask, eval, run, latency, submission-check}."""
 
 from __future__ import annotations
 
@@ -8,9 +8,10 @@ import re
 import subprocess
 import sys
 
-from .config import PROJECT_ROOT, ConfigError, load_config
+from .config import API_KEY_ENV, PROJECT_ROOT, ConfigError, load_config
 from .evaluation import accuracy, load_cases, run_eval
 from .knowledge import KnowledgeBase
+from .latency import expand_paths, load_latencies, summarize
 from .tools import search_knowledge
 
 EVAL_PATH = PROJECT_ROOT / "eval" / "questions.json"
@@ -42,7 +43,7 @@ def cmd_check(args: argparse.Namespace) -> int:
     print(f"\n✓ Cấu hình hợp lệ. Knowledge base: {len(kb)} mục.")
     if args.online:
         failed = 0
-        for provider in sorted(cfg.required_providers()):
+        for provider in sorted(cfg.required_providers() & API_KEY_ENV.keys()):
             ok, detail = ping_provider(cfg, provider)
             failed += not ok
             print(f"{'✓' if ok else '✗'} {provider}: {detail}")
@@ -76,12 +77,19 @@ def ping_provider(cfg, provider: str) -> tuple[bool, str]:
             "https://api.cartesia.ai/voices",
             {"X-API-Key": key, "Cartesia-Version": "2025-04-16"},
         ),
+        "google": (
+            "https://generativelanguage.googleapis.com/v1beta/models?pageSize=1000",
+            {"x-goog-api-key": key},
+        ),
     }
     url, headers = requests[provider]
     try:
-        status = httpx.get(url, headers=headers, timeout=15).status_code
+        resp = httpx.get(url, headers=headers, timeout=15)
     except httpx.HTTPError as exc:
         return False, f"không kết nối được ({exc.__class__.__name__})"
+    status = resp.status_code
+    if status == 200 and provider == "google":
+        return check_google_models(cfg, resp.json())
     if status == 200:
         return True, "key hợp lệ"
     if status in (401, 403):
@@ -89,6 +97,23 @@ def ping_provider(cfg, provider: str) -> tuple[bool, str]:
     if status == 429:
         return False, "hết quota / bị giới hạn (HTTP 429)"
     return False, f"HTTP {status}"
+
+
+def check_google_models(cfg, payload: dict) -> tuple[bool, str]:
+    """Key Gemini hợp lệ; kiểm tra thêm các model đã cấu hình có trong danh sách key được dùng."""
+    available = {m.get("name", "").removeprefix("models/") for m in payload.get("models", [])}
+    wanted = {
+        kind: cfg.model_for(kind)
+        for kind in ("llm", "stt", "tts")
+        if getattr(cfg, f"{kind}_provider") == "google"
+    }
+    missing = [f"{kind.upper()}_MODEL={m}" for kind, m in wanted.items() if m not in available]
+    if not missing:
+        return True, "key hợp lệ, model có sẵn: " + ", ".join(wanted.values())
+    hint = ", ".join(sorted(m for m in available if "gemini" in m))
+    return False, (
+        f"key hợp lệ nhưng không thấy {', '.join(missing)}. Model key này dùng được: {hint}"
+    )
 
 
 def cmd_ask(args: argparse.Namespace) -> int:
@@ -127,6 +152,25 @@ def cmd_run(args: argparse.Namespace) -> int:
     cmd = [sys.executable, "-m", "voice_agent.bot", "--host", args.host, "--port", str(args.port)]
     print(f"→ Mở trình duyệt: http://localhost:{args.port}/client  (Ctrl+C để dừng)")
     return subprocess.call(cmd, env=os.environ.copy())
+
+
+def cmd_latency(args: argparse.Namespace) -> int:
+    """Thống kê latency đã ghi trong transcript (bonus C)."""
+    paths = [p for p in expand_paths(args.paths) if p.is_file()]
+    if not paths:
+        print("✗ Không tìm thấy file transcript. Chạy voice-agent run và hỏi vài câu trước.")
+        return 1
+    values = load_latencies(paths)
+    if not values:
+        print(f"✗ {len(paths)} file nhưng chưa có dòng latency nào.")
+        return 1
+    stats = summarize(values)
+    print(f"Files: {len(paths)} | Lượt đo: {stats.count}")
+    print(
+        f"Latency trung bình: {stats.mean:.2f}s | p50: {stats.p50:.2f}s | "
+        f"p90: {stats.p90:.2f}s | max: {stats.max:.2f}s"
+    )
+    return 0
 
 
 def has_video_link(text: str) -> bool:
@@ -218,6 +262,11 @@ def build_parser() -> argparse.ArgumentParser:
     run.add_argument("--host", default="localhost")
     run.add_argument("--port", type=int, default=7860)
     run.set_defaults(func=cmd_run)
+
+    lat = sub.add_parser("latency", help="Thống kê latency từ logs/transcript-*.jsonl")
+    default_logs = str(PROJECT_ROOT / "logs" / "transcript-*.jsonl")
+    lat.add_argument("paths", nargs="*", default=[default_logs])
+    lat.set_defaults(func=cmd_latency)
 
     sub.add_parser("submission-check", help="Checklist trước khi nộp bài").set_defaults(
         func=cmd_submission_check

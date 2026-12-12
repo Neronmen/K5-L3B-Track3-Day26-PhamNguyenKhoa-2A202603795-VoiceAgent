@@ -74,3 +74,29 @@ def test_summary_never_leaks_api_key(base_env):
     rendered = repr(cfg) + str(cfg.summary())
     assert base_env["OPENAI_API_KEY"] not in rendered
     assert mask_secret("sk-replace_me") == "<chưa đặt>"
+
+
+def test_google_only_needs_google_key(base_env):
+    env = {
+        **base_env,
+        "OPENAI_API_KEY": "",
+        "GOOGLE_API_KEY": "AIza-test",
+        "LLM_PROVIDER": "google",
+        "STT_PROVIDER": "google",
+        "TTS_PROVIDER": "google",
+    }
+    cfg = load_config(env)
+    cfg.validate()
+    assert cfg.required_providers() == {"google"}
+    assert cfg.model_for("llm").startswith("gemini")
+
+
+def test_google_model_check_reports_missing_model(base_env):
+    from voice_agent.cli import check_google_models
+
+    cfg = load_config({**base_env, "GOOGLE_API_KEY": "AIza-test", "LLM_PROVIDER": "google"})
+    ok, _ = check_google_models(cfg, {"models": [{"name": f"models/{cfg.model_for('llm')}"}]})
+    assert ok
+    ok, detail = check_google_models(cfg, {"models": [{"name": "models/gemini-other"}]})
+    assert not ok
+    assert "gemini-other" in detail

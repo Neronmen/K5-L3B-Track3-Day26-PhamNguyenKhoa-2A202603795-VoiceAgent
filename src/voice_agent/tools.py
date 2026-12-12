@@ -48,17 +48,28 @@ def knowledge_tool_schema():
     )
 
 
-def make_knowledge_handler(kb: KnowledgeBase, cfg: AgentConfig):
+def make_knowledge_handler(kb: KnowledgeBase, cfg: AgentConfig, transcript=None):
+    """``transcript`` (tuỳ chọn): ghi query LLM gửi cho tool để phân tích lỗi retrieval."""
+
     async def handler(params) -> None:
         query = str(params.arguments.get("query", ""))
         result = search_knowledge(kb, cfg, query)
+        top = result["results"][0] if result["results"] else None
         logger.info(
             "tool={} query={!r} found={} top_score={}",
             SEARCH_KNOWLEDGE,
             query,
             result["found"],
-            result["results"][0]["score"] if result["results"] else None,
+            top["score"] if top else None,
         )
+        if transcript is not None:
+            transcript.write(
+                "tool",
+                query,
+                found=result["found"],
+                top_score=top["score"] if top else None,
+                top_question=top["question"] if top else None,
+            )
         await params.result_callback(result)
 
     return handler
