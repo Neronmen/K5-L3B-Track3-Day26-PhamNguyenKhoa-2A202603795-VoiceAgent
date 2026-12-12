@@ -2,8 +2,8 @@
 
 ## Người nộp
 
-- Họ tên và MSSV (hoặc tên nhóm): <điền họ tên - MSSV>
-- Lớp (L3A / L3B): <điền lớp>
+- Họ tên và MSSV (hoặc tên nhóm): Pham Nguyen Khoa - 2A202603795
+- Lớp (L3A / L3B): L3B
 - Domain đã chọn: Trợ giảng Lab Day 26: hỏi đáp về deadline, cách nộp bài, tiêu chí chấm và quy
   định của chính bài lab (nguồn: README, RUBRIC, RULES, SUBMISSION, CHECKPOINTS của đề bài).
 
